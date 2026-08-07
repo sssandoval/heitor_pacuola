@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.heitorpacuola.com.br/sitemap.xml

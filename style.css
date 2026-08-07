@@ -233,6 +233,10 @@ body {
   .services{
     background: linear-gradient(160deg, var(--orange), var(--magenta));
     color: var(--cream);
+    /* seção abaixo da dobra: adia trabalho de layout/pintura até
+       ficar perto da viewport, sem alterar a aparência final */
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 620px;
   }
   .services .label-row{ color:white; }
   .services .label-row .rule{ background:white; }
@@ -281,7 +285,11 @@ body {
   }
 
   /* ---------- PROJETOS ---------- */
-  .projects{ background:var(--cream); }
+  .projects{
+    background:var(--cream);
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 720px;
+  }
   .project-grid{
     display:grid;
     grid-template-columns:repeat(3,1fr);
@@ -343,6 +351,8 @@ body {
       linear-gradient(160deg, var(--orange), var(--magenta));
     color:var(--cream);
     padding-bottom:70px;
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 480px;
   }
   .contact .label-row{ color:var(--cream); opacity:.85; }
   .contact .label-row .rule{ background:var(--cream); }
