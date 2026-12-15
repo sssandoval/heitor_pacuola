@@ -1,112 +1,150 @@
-const frame = document.querySelector(".image-p");
+(() => {
+  "use strict";
+  const WA = "https://wa.me/5517997684918?text=";
+  const doc = document.documentElement;
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const limita = (v) => Math.min(1, Math.max(0, v));
 
-// Limites de arraste (extraídos como constantes para evitar recriação
-// dos números a cada evento e deixar o código mais legível)
-const DRAG_LIMIT_X = 500;
-const DRAG_LIMIT_Y = 200;
-
-if (frame) {
-    let isDragging = false;
-    let startX, startY;
-    let currentX = 0, currentY = 0;
-    let rafPending = false;
-
-    // Aplica o transform em um único requestAnimationFrame por quadro,
-    // mesmo que o mousemove dispare várias vezes no mesmo frame —
-    // evita trabalho de layout/pintura redundante durante o arraste.
-    function applyTransform() {
-        frame.style.transform = `translate(${currentX}px, ${currentY}px)`;
-        rafPending = false;
+  /* ---------- barra sólida depois da abertura ---------- */
+  const bar = $(".bar");
+  /* ---------- voo 3D no scroll ---------- */
+  const abre = $(".abre"), voo = $(".voo"), vooT = $(".voo-t"), campo = $(".voo-campo");
+  const voadores = $$("[data-voo]");
+  const capitulos = $(".capitulos");
+  let pedido = false;
+  function quadro() {
+    pedido = false;
+    const y = scrollY, h = innerHeight;
+    bar.classList.toggle("solida", y > 40);
+    if (capitulos) capitulos.classList.toggle("visivel", abre && y > abre.offsetHeight - h * 0.5);
+    if (!doc.classList.contains("voa")) return;
+    if (abre) {
+      const p = limita(y / Math.max(1, abre.offsetHeight - h));
+      abre.style.setProperty("--p", p.toFixed(4));
     }
+    if (voo) {
+      const r = voo.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < h) {
+        const p = limita(-r.top / Math.max(1, r.height - h));
+        campo.style.setProperty("--voo", (p * 5600).toFixed(1));
+        vooT.style.setProperty("--q", limita((p - 0.15) / 0.35).toFixed(3));
+      }
+    }
+    for (const el of voadores) {
+      const r = el.getBoundingClientRect();
+      if (r.top > h * 1.2 || r.bottom < -h * 0.2) continue;
+      el.style.setProperty("--p", limita((r.top - h * 0.55) / (h * 0.45)).toFixed(3));
+    }
+  }
+  const pedir = () => { if (!pedido) { pedido = true; requestAnimationFrame(quadro); } };
+  addEventListener("scroll", pedir, { passive: true });
+  addEventListener("resize", pedir);
+  pedir();
 
-    frame.addEventListener("mousedown", (e) => {
-        isDragging = true;
-        frame.classList.add("dragging");
+  /* ---------- índice de capítulos ---------- */
+  if (capitulos && "IntersectionObserver" in window) {
+    const links = $$("a", capitulos);
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id)));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    links.forEach((a) => { const s = $(a.getAttribute("href")); if (s) io.observe(s); });
+  }
 
-        startX = e.clientX - currentX;
-        startY = e.clientY - currentY;
-    });
+  /* ---------- corpo 3D ---------- */
+  const REG = {
+    ombro: { n: "Ombro", c: "Tendinite, bursite, luxação", f: "dor no ombro" },
+    coluna: { n: "Coluna e pescoço", c: "Dor lombar, hérnia de disco, dor no pescoço", f: "dor na coluna", costas: true },
+    quadril: { n: "Quadril", c: "Bursite, pubalgia, artrose", f: "dor no quadril" },
+    joelho: { n: "Joelho", c: "LCA, menisco, condromalácia", f: "dor no joelho" },
+    "tornozelo-pe": { n: "Tornozelo e pé", c: "Entorse, fascite plantar, tendinite de Aquiles", f: "dor no tornozelo ou no pé" },
+    "cotovelo-mao": { n: "Cotovelo, punho e mão", c: "Epicondilite, túnel do carpo, tendinites", f: "dor no cotovelo, punho ou mão" },
+    musculo: { n: "Lesão muscular", c: "Estiramento, contratura, dor pós-treino", f: "uma lesão muscular" }
+  };
+  const mapa = $(".mapa"), palco = $(".palco3d"), leg = $(".leg"), pino = $(".pino"), virar = $(".virar");
+  const botoesReg = $$(".regioes button");
+  let api = null, costas = false;
 
-    document.addEventListener("mousemove", (e) => {
-        if (!isDragging) return;
+  function mostrar(info) {
+    botoesReg.forEach((b) => b.setAttribute("aria-pressed", String(!!info && b.dataset.r === info.regiao)));
+    if (!info) { leg.hidden = true; pino.classList.remove("ativo"); return; }
+    const r = REG[info.regiao];
+    $(".leg-m", leg).textContent = info.musculo || "Região";
+    $(".leg-n", leg).textContent = r.n;
+    $(".leg-c", leg).textContent = r.c;
+    const assunto = info.musculo && info.regiao === "musculo" ? `uma lesão muscular (${info.musculo.toLowerCase()})` : r.f;
+    const z = $(".leg-zap", leg);
+    z.href = WA + encodeURIComponent(`Olá, Heitor! Estou com ${assunto} e quero agendar uma avaliação.`);
+    z.dataset.lead = "mapa-" + info.regiao;
+    $(".leg-zap-t", leg).textContent = info.regiao === "musculo" ? "Falar sobre minha lesão" : `Falar sobre ${r.f}`;
+    leg.classList.toggle("topo", info.y != null && info.y > palco.clientHeight * 0.5);
+    leg.hidden = false;
+    if (info.x != null) {
+      pino.style.transform = `translate(${info.x}px, ${info.y}px)`;
+      pino.classList.add("ativo");
+    } else pino.classList.remove("ativo");
+  }
+  function definirCostas(v) {
+    costas = v;
+    virar.setAttribute("aria-pressed", String(v));
+    $("span", virar).textContent = v ? "Ver frente" : "Ver costas";
+    if (api) api.virar(v);
+  }
+  if (virar) virar.addEventListener("click", () => { definirCostas(!costas); pino.classList.remove("ativo"); });
+  if (leg) $(".leg-x", leg).addEventListener("click", () => { mostrar(null); if (api) api.limpar(); });
+  botoesReg.forEach((b) => b.addEventListener("click", () => {
+    const r = b.dataset.r;
+    if (api) { if (!!REG[r].costas !== costas) definirCostas(!!REG[r].costas); api.destacarRegiao(r); }
+    mostrar({ regiao: r });
+  }));
 
-        currentX = e.clientX - startX;
-        currentY = e.clientY - startY;
+  function webgl() {
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
+  }
+  async function carregar3d() {
+    if (!webgl()) { mapa.classList.add("sem3d"); return; }
+    palco.dataset.estado = "carregando";
+    try {
+      const m = await import("./assets/js/corpo3d.js?v=7");
+      api = await m.montar(palco, { url: "assets/3d/corpo.glb", onPick: mostrar });
+      palco.dataset.estado = "pronto"; palco.corpo = api;
+    } catch (e) {
+      mapa.classList.add("sem3d");
+      palco.dataset.estado = "poster";
+    }
+  }
+  if (palco) {
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting)) { io.disconnect(); carregar3d(); }
+      }, { rootMargin: "600px 0px" });
+      io.observe(palco);
+    } else carregar3d();
+  }
 
-        // Limita o movimento
-        currentX = Math.max(-DRAG_LIMIT_X, Math.min(DRAG_LIMIT_X, currentX));
-        currentY = Math.max(-DRAG_LIMIT_Y, Math.min(DRAG_LIMIT_Y, currentY));
+  /* ---------- botão flutuante ---------- */
+  const flutua = $(".flutua");
+  const alvos = [$(".abre-cta"), $(".caso"), $(".fecha"), leg].filter(Boolean);
+  if (flutua && "IntersectionObserver" in window) {
+    const vistos = new Set();
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)));
+      flutua.classList.toggle("fora", vistos.size > 0);
+    }, { threshold: 0.15 });
+    alvos.forEach((a) => io.observe(a));
+  }
 
-        if (!rafPending) {
-            rafPending = true;
-            requestAnimationFrame(applyTransform);
-        }
-    }, { passive: true }); // nenhum preventDefault é usado aqui, então o listener pode ser passivo
+  /* ---------- Google Analytics: cliques de agendamento ---------- */
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[data-lead]");
+    if (link && typeof window.gtag === "function") {
+      window.gtag("event", "generate_lead", { method: "whatsapp", lead_origem: link.dataset.lead });
+    }
+  });
 
-    document.addEventListener("mouseup", () => {
-        if (!isDragging) return;
-
-        isDragging = false;
-        frame.classList.remove("dragging");
-
-        currentX = 0;
-        currentY = 0;
-
-        frame.style.transform = "translate(0,0)";
-    }, { passive: true });
-}
-
-const lenis = new Lenis({
-    duration: 1.8,
-    smoothWheel: true,
-    wheelMultiplier: 1,
-});
-
-function raf(time) {
-    lenis.raf(time);
-    requestAnimationFrame(raf);
-}
-
-requestAnimationFrame(raf);
-
-const btnSobre = document.getElementById("btnSobre");
-if (btnSobre) {
-    btnSobre.addEventListener("click", (e) => {
-        e.preventDefault();
-
-        lenis.scrollTo("#sobre", {
-            duration: 2,
-            easing: (t) => 1 - Math.pow(1 - t, 4)
-        });
-    });
-}
-
-VanillaTilt.init(document.querySelectorAll(".project-card"), {
-    max: 10,
-    speed: 500,
-    perspective: 1500,
-    scale: 1.03,
-    glare: true,
-    "max-glare": 0.18,
-    gyroscope: true
-});
-
-VanillaTilt.init(document.querySelectorAll(".hero-mid"), {
-    max: 10,
-    speed: 600,
-    perspective: 1500,
-    scale: 1.03,
-    glare: true,
-    "max-glare": 0,
-    gyroscope: true
-});
-
-VanillaTilt.init(document.querySelectorAll(".stat"), {
-    max: 10,
-    speed: 600,
-    perspective: 1500,
-    scale: 1.03,
-    glare: true,
-    "max-glare": 0,
-    gyroscope: true
-});
+  const ano = $("#ano");
+  if (ano) ano.textContent = String(new Date().getFullYear());
+})();
