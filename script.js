@@ -64,9 +64,9 @@
     "cotovelo-mao": { n: "Cotovelo, punho e mão", c: "Epicondilite, túnel do carpo, tendinites", f: "dor no cotovelo, punho ou mão" },
     musculo: { n: "Lesão muscular", c: "Estiramento, contratura, dor pós-treino", f: "uma lesão muscular" }
   };
-  const mapa = $(".mapa"), palco = $(".palco3d"), leg = $(".leg"), pino = $(".pino"), virar = $(".virar");
+  const mapa = $(".mapa"), palco = $(".palco3d"), area = $(".palco-area"), leg = $(".leg"), pino = $(".pino"), virar = $(".virar"), sexos = $$(".sexo button");
   const botoesReg = $$(".regioes button");
-  let api = null, costas = false;
+  let api = null, costas = false, corpo = "masculino";
 
   function mostrar(info) {
     botoesReg.forEach((b) => b.setAttribute("aria-pressed", String(!!info && b.dataset.r === info.regiao)));
@@ -94,6 +94,15 @@
     if (api) api.virar(v);
   }
   if (virar) virar.addEventListener("click", () => { definirCostas(!costas); pino.classList.remove("ativo"); });
+  sexos.forEach((b) => b.addEventListener("click", () => {
+    corpo = b.dataset.corpo;
+    sexos.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    pino.classList.remove("ativo");
+    if (api) { api.trocarCorpo(corpo); return; }
+    const arq = corpo === "feminino" ? "corpo-feminino-480" : "corpo-frente-480";
+    $(".palco-poster source").srcset = `assets/img/${arq}.avif`;
+    $(".palco-poster img").src = `assets/img/${arq}.webp`;
+  }));
   if (leg) $(".leg-x", leg).addEventListener("click", () => { mostrar(null); if (api) api.limpar(); });
   botoesReg.forEach((b) => b.addEventListener("click", () => {
     const r = b.dataset.r;
@@ -108,8 +117,10 @@
     if (!webgl()) { mapa.classList.add("sem3d"); return; }
     palco.dataset.estado = "carregando";
     try {
-      const m = await import("./assets/js/corpo3d.js?v=7");
-      api = await m.montar(palco, { url: "assets/3d/corpo.glb", onPick: mostrar });
+      const m = await import("./assets/js/corpo3d.js?v=8");
+      api = await m.montar(area, { base: "assets/3d/", versao: "8", corpo, onPick: mostrar });
+      if (api.corpo !== corpo) api.trocarCorpo(corpo);
+      if (costas) api.virar(true);
       palco.dataset.estado = "pronto"; palco.corpo = api;
     } catch (e) {
       mapa.classList.add("sem3d");

@@ -35,7 +35,7 @@
 
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/heitor-360.avif 360w, assets/img/heitor-560.avif 560w, assets/img/heitor-800.avif 800w, assets/img/heitor-1100.avif 1100w" imagesizes="(min-width: 960px) 34vw, 46vw" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("voa")</script>
 
 <script type="application/ld+json">
@@ -296,18 +296,24 @@
     <div class="wrap mapa-grid">
       <div class="mapa-txt">
         <h2 id="mapa-t" data-voo>Onde dói?</h2>
-        <p class="mapa-sub">Toque no corpo, no ponto onde você sente dor. Vire o modelo para ver as costas.</p>
+        <p class="mapa-sub">Escolha o corpo e toque no ponto onde você sente dor. Vire o modelo para ver as costas.</p>
       </div>
       <div class="palco3d" data-estado="poster">
-        <picture class="palco-poster">
-          <source type="image/avif" srcset="assets/img/corpo-frente-480.avif">
-          <img src="assets/img/corpo-frente-480.webp" width="480" height="1292" loading="lazy" decoding="async" alt="">
-        </picture>
-        <span class="pino" aria-hidden="true"></span>
-        <div class="palco-ctrl">
-          <button type="button" class="virar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver costas</span></button>
-          <p class="palco-dica" aria-hidden="true">Arraste para girar</p>
+        <div class="palco-area">
+          <picture class="palco-poster">
+            <source type="image/avif" srcset="assets/img/corpo-frente-480.avif">
+            <img src="assets/img/corpo-frente-480.webp" width="480" height="1292" loading="lazy" decoding="async" alt="">
+          </picture>
+          <span class="pino" aria-hidden="true"></span>
         </div>
+        <div class="palco-ctrl">
+          <div class="sexo" role="group" aria-label="Corpo do modelo">
+            <button type="button" data-corpo="masculino" aria-pressed="true">Masculino</button>
+            <button type="button" data-corpo="feminino" aria-pressed="false">Feminino</button>
+          </div>
+          <button type="button" class="virar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver costas</span></button>
+        </div>
+        <p class="palco-dica" aria-hidden="true">Arraste para girar</p>
         <div class="leg" role="status" aria-live="polite" hidden>
           <p class="leg-m"></p>
           <h3 class="leg-n"></h3>
@@ -531,6 +537,6 @@
   <svg aria-hidden="true"><use href="#pg-zap"/></svg>
 </a>
 
-<script src="script.js?v=14" defer></script>
+<script src="script.js?v=15" defer></script>
 </body>
 </html>
