@@ -117,7 +117,7 @@
     if (!webgl()) { mapa.classList.add("sem3d"); return; }
     palco.dataset.estado = "carregando";
     try {
-      const m = await import("./assets/js/corpo3d.js?v=8");
+      const m = await import("./assets/js/corpo3d.js?v=9");
       api = await m.montar(area, { base: "assets/3d/", versao: "8", corpo, onPick: mostrar });
       if (api.corpo !== corpo) api.trocarCorpo(corpo);
       if (costas) api.virar(true);
@@ -155,6 +155,142 @@
       window.gtag("event", "generate_lead", { method: "whatsapp", lead_origem: link.dataset.lead });
     }
   });
+
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- pilha de fotos (efeito Stack do React Bits, sem React) ---------- */
+  const pilha = $(".pilha");
+  if (pilha) {
+    const ordem = $$(".pilha-foto", pilha), total = ordem.length, todas = [...ordem];
+    const ctrl = $(".pilha-ctrl"), conta = $("p", ctrl);
+    let puxa = null, voando = false;
+    const arrumar = () => ordem.forEach((f, i) => {
+      f.style.setProperty("--i", i);
+      f.classList.toggle("frente", i === 0);
+      f.setAttribute("aria-hidden", String(i > 0));
+    });
+    const mover = (f, x, y) => {
+      f.style.setProperty("--dx", x + "px"); f.style.setProperty("--dy", y + "px");
+      const lim = (v) => Math.max(-1, Math.min(1, v / 260)) * 24;
+      f.style.setProperty("--ty", lim(x) + "deg"); f.style.setProperty("--tx", lim(-y) + "deg");
+    };
+    const contar = () => { conta.textContent = `Foto ${todas.indexOf(ordem[0]) + 1} de ${total}`; };
+    const passar = (x = 1, y = -0.3) => {
+      if (voando) return;
+      const f = ordem.shift(), fim = () => { f.classList.remove("saindo"); mover(f, 0, 0); arrumar(); voando = false; };
+      ordem.push(f);
+      if (calmo.matches) { fim(); contar(); return; }
+      voando = true;
+      const d = (pilha.clientWidth * 0.8) / (Math.hypot(x, y) || 1);
+      f.classList.add("saindo");
+      mover(f, x * d, y * d);
+      ordem.slice(0, -1).forEach((o, i) => { o.style.setProperty("--i", i); });
+      contar();
+      setTimeout(fim, 280);
+    };
+    pilha.classList.add("viva");
+    ctrl.hidden = false;
+    arrumar(); contar();
+    $(".pilha-prox", ctrl).addEventListener("click", () => passar());
+    pilha.addEventListener("pointerdown", (e) => {
+      const f = e.target.closest(".pilha-foto");
+      if (e.button || voando || puxa || f !== ordem[0]) return;
+      puxa = { f, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, dy: 0, moveu: false };
+    });
+    addEventListener("pointermove", (e) => {
+      if (!puxa || e.pointerId !== puxa.id) return;
+      puxa.dx = e.clientX - puxa.x; puxa.dy = e.clientY - puxa.y;
+      if (!puxa.moveu && Math.hypot(puxa.dx, puxa.dy) < 6) return;
+      puxa.moveu = true;
+      puxa.f.classList.add("puxando");
+      mover(puxa.f, puxa.dx, puxa.dy);
+    }, { passive: true });
+    const soltar = (e) => {
+      if (!puxa || e.pointerId !== puxa.id) return;
+      const { f, dx, dy, t, moveu } = puxa, dist = Math.hypot(dx, dy);
+      puxa = null;
+      f.classList.remove("puxando");
+      const rapido = dist > 30 && dist / Math.max(1, e.timeStamp - t) > 0.5;
+      if (e.type === "pointerup" && (!moveu || dist > 90 || rapido)) moveu ? passar(dx, dy) : passar();
+      else mover(f, 0, 0);
+    };
+    addEventListener("pointerup", soltar);
+    addEventListener("pointercancel", soltar);
+  }
+
+  /* ---------- conteúdo animado (efeito AnimatedContent do React Bits) ---------- */
+  if (!calmo.matches && "IntersectionObserver" in window && Element.prototype.animate) {
+    // títulos com data-voo já entram com o scroll, por isso ficam de fora
+    const itens = $$(".caso-sub, .placas > li, .caso-out, .mapa-sub, .palco3d, .faixa-txt > h2, .faixa-lead, .lista > li, .faixa-link, .trilha > li, .fotos, .sobre-txt > *:not(dl), .ficha > div, .tecnica, .onde-lead, .onde-item, .duvidas h2, .acordeao > details, .fecha-txt > p, .fecha-txt > a, .contatos > li, .rodape-grid > *");
+    const io = new IntersectionObserver((es) => {
+      const vez = new Map();
+      es.forEach((e) => {
+        const passou = e.boundingClientRect.bottom < 0;
+        if (!e.isIntersecting && !passou) return;
+        const el = e.target, n = vez.get(el.parentNode) || 0;
+        io.unobserve(el);
+        el.classList.remove("espera");
+        if (passou) return;
+        vez.set(el.parentNode, n + 1);
+        const longe = innerWidth < 640 ? 56 : 90;
+        el.animate([{ opacity: 0, transform: `translateY(${longe}px)` }, { opacity: 1, transform: "none" }],
+          { duration: 800, delay: Math.min(n, 6) * 80, easing: "cubic-bezier(.215, .61, .355, 1)", fill: "backwards" });
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    itens.forEach((el) => {
+      if (el.getBoundingClientRect().top < innerHeight) return;
+      el.classList.add("espera");
+      io.observe(el);
+    });
+    // no fim da página não há mais scroll para alcançar a margem de baixo
+    addEventListener("scroll", () => {
+      if (scrollY + innerHeight < doc.scrollHeight - 4) return;
+      $$(".rodape .espera").forEach((el) => { io.unobserve(el); el.classList.remove("espera"); });
+    }, { passive: true });
+  }
+
+  /* ---------- ímã nos botões (efeito Magnet do React Bits), só com mouse ---------- */
+  if (!calmo.matches && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const RAIO = 80, FORCA = 4, MAX = 16;
+    const imas = $$(".botao, .bar-zap, .faixa-link, .virar, .flutua").map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0 }));
+    let mouse = null, vivo = false, antes = 0;
+    const mirar = () => {
+      let dono = null, perto = Infinity;
+      for (const m of imas) {
+        m.ax = m.ay = 0;
+        if (!mouse) continue;
+        const r = m.el.getBoundingClientRect();
+        if (!r.width) continue;
+        const dx = mouse.x - (r.left - m.x + r.width / 2), dy = mouse.y - (r.top - m.y + r.height / 2);
+        const fora = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
+        if (fora <= RAIO && fora < perto) { perto = fora; dono = { m, dx, dy, fora }; }
+      }
+      if (!dono) return;
+      const f = Math.min(1, (RAIO - dono.fora) / (RAIO / 2)) / FORCA;
+      const x = dono.dx * f, y = dono.dy * f, k = Math.min(1, MAX / (Math.hypot(x, y) || 1));
+      dono.m.ax = x * k; dono.m.ay = y * k;
+    };
+    const mola = (t) => {
+      const dt = Math.min(1 / 30, antes ? (t - antes) / 1000 : 1 / 60) / 2;
+      antes = t; vivo = false;
+      mirar();
+      for (const m of imas) {
+        if (!m.x && !m.y && !m.ax && !m.ay) continue;
+        for (let i = 0; i < 2; i++) {
+          m.vx += (170 * (m.ax - m.x) - 16 * m.vx) * dt; m.vy += (170 * (m.ay - m.y) - 16 * m.vy) * dt;
+          m.x += m.vx * dt; m.y += m.vy * dt;
+        }
+        if (Math.hypot(m.ax - m.x, m.ay - m.y) < 0.05 && Math.hypot(m.vx, m.vy) < 0.5) { m.x = m.ax; m.y = m.ay; m.vx = m.vy = 0; }
+        else vivo = true;
+        m.el.style.translate = m.x || m.y ? `${m.x.toFixed(2)}px ${m.y.toFixed(2)}px` : "";
+      }
+      if (vivo) requestAnimationFrame(mola); else antes = 0;
+    };
+    const acordar = () => { if (!vivo) { vivo = true; requestAnimationFrame(mola); } };
+    addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; mouse = { x: e.clientX, y: e.clientY }; acordar(); }, { passive: true });
+    addEventListener("scroll", () => { if (mouse) acordar(); }, { passive: true });
+    doc.addEventListener("pointerleave", () => { mouse = null; acordar(); });
+  }
 
   const ano = $("#ano");
   if (ano) ano.textContent = String(new Date().getFullYear());
