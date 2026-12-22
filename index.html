@@ -35,7 +35,7 @@
 
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/heitor-360.avif 360w, assets/img/heitor-560.avif 560w, assets/img/heitor-800.avif 800w, assets/img/heitor-1100.avif 1100w" imagesizes="(min-width: 960px) 34vw, 46vw" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("voa")</script>
 
 <script type="application/ld+json">
@@ -427,14 +427,42 @@
 
   <section class="sobre" id="sobre" aria-labelledby="sobre-t">
     <div class="wrap sobre-grid">
-      <figure class="sobre-foto">
-        <picture>
-          <source type="image/avif" srcset="assets/img/congresso-480.avif 480w, assets/img/congresso-800.avif 800w, assets/img/congresso-1200.avif 1200w" sizes="(min-width: 960px) 46vw, 100vw">
-          <source type="image/webp" srcset="assets/img/congresso-480.webp 480w, assets/img/congresso-800.webp 800w, assets/img/congresso-1200.webp 1200w" sizes="(min-width: 960px) 46vw, 100vw">
-          <img src="assets/img/congresso-800.jpg" width="800" height="450" loading="lazy" decoding="async" alt="Heitor Pacuola ao lado do seu pôster científico sobre fisioterapia aquática no pós-operatório de ligamento cruzado anterior, em congresso">
-        </picture>
-        <figcaption>Apresentando pesquisa sobre o pós-operatório de LCA em congresso científico.</figcaption>
-      </figure>
+      <div class="fotos">
+        <div class="pilha" role="group" aria-label="Fotos do Heitor">
+          <figure class="pilha-foto">
+            <picture>
+              <source type="image/avif" srcset="assets/img/foto-congresso-480.avif 480w, assets/img/foto-congresso-720.avif 720w" sizes="(min-width: 960px) 432px, 80vw">
+              <img src="assets/img/foto-congresso-480.webp" srcset="assets/img/foto-congresso-480.webp 480w, assets/img/foto-congresso-720.webp 720w" sizes="(min-width: 960px) 432px, 80vw" width="720" height="960" loading="lazy" decoding="async" draggable="false" alt="Heitor Pacuola ao lado do seu pôster científico sobre fisioterapia aquática no pós-operatório de ligamento cruzado anterior, em congresso">
+            </picture>
+            <figcaption>Apresentando pesquisa sobre o pós-operatório de LCA em congresso científico.</figcaption>
+          </figure>
+          <figure class="pilha-foto">
+            <picture>
+              <source type="image/avif" srcset="assets/img/foto-campo-480.avif 480w, assets/img/foto-campo-720.avif 720w" sizes="(min-width: 960px) 432px, 80vw">
+              <img src="assets/img/foto-campo-480.webp" srcset="assets/img/foto-campo-480.webp 480w, assets/img/foto-campo-720.webp 720w" sizes="(min-width: 960px) 432px, 80vw" width="720" height="960" loading="lazy" decoding="async" draggable="false" alt="Heitor fazendo terapia manual na panturrilha de um corredor deitado na maca, durante evento de corrida ao ar livre">
+            </picture>
+            <figcaption>Atendimento em campo, em evento de corrida.</figcaption>
+          </figure>
+          <figure class="pilha-foto">
+            <picture>
+              <source type="image/avif" srcset="assets/img/foto-ultrassom-480.avif 480w, assets/img/foto-ultrassom-720.avif 720w" sizes="(min-width: 960px) 432px, 80vw">
+              <img src="assets/img/foto-ultrassom-480.webp" srcset="assets/img/foto-ultrassom-480.webp 480w, assets/img/foto-ultrassom-720.webp 720w" sizes="(min-width: 960px) 432px, 80vw" width="720" height="960" loading="lazy" decoding="async" draggable="false" alt="Heitor de jaleco branco aplicando ultrassom terapêutico na mão de um paciente">
+            </picture>
+            <figcaption>Atendimento com ultrassom terapêutico.</figcaption>
+          </figure>
+          <figure class="pilha-foto">
+            <picture>
+              <source type="image/avif" srcset="assets/img/foto-simposio-480.avif 480w, assets/img/foto-simposio-720.avif 720w" sizes="(min-width: 960px) 432px, 80vw">
+              <img src="assets/img/foto-simposio-480.webp" srcset="assets/img/foto-simposio-480.webp 480w, assets/img/foto-simposio-720.webp 720w" sizes="(min-width: 960px) 432px, 80vw" width="720" height="960" loading="lazy" decoding="async" draggable="false" alt="Heitor de crachá em frente ao painel do VII Simpósio de Fisioterapia">
+            </picture>
+            <figcaption>No VII Simpósio de Fisioterapia.</figcaption>
+          </figure>
+        </div>
+        <div class="pilha-ctrl" hidden>
+          <p role="status"></p>
+          <button type="button" class="botao botao--acao pilha-prox">Próxima foto</button>
+        </div>
+      </div>
       <div class="sobre-txt">
         <h2 id="sobre-t">Sou o Heitor</h2>
         <p>Sou fisioterapeuta com foco em ortopedia e esporte. Trabalho para prevenir lesões, acelerar a recuperação e devolver o movimento a atletas, a quem pratica atividade física e a quem só quer viver sem dor.</p>
@@ -537,6 +565,6 @@
   <svg aria-hidden="true"><use href="#pg-zap"/></svg>
 </a>
 
-<script src="script.js?v=15" defer></script>
+<script src="script.js?v=16" defer></script>
 </body>
 </html>
