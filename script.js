@@ -117,8 +117,8 @@
     if (!webgl()) { mapa.classList.add("sem3d"); return; }
     palco.dataset.estado = "carregando";
     try {
-      const m = await import("./assets/js/corpo3d.js?v=9");
-      api = await m.montar(area, { base: "assets/3d/", versao: "8", corpo, onPick: mostrar });
+      const m = await import("./assets/js/corpo3d.js?v=10");
+      api = await m.montar(area, { base: "assets/3d/", versao: "10", corpo, onPick: mostrar });
       if (api.corpo !== corpo) api.trocarCorpo(corpo);
       if (costas) api.virar(true);
       palco.dataset.estado = "pronto"; palco.corpo = api;
