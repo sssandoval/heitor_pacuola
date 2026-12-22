@@ -482,3 +482,12 @@ abbr { text-decoration: none; }
 }
 @keyframes chega { from { translate: 0 48px; } }
 @media print { .espera { opacity: 1; } }
+
+/* janela muito alta: é assim que o Google fotografa a página inteira. Sem isto, a abertura e o voo
+   esticam junto com a janela e o resto do conteúdo fica fora da tela, ainda transparente */
+@media (min-height: 2200px) {
+  .espera { opacity: 1; }
+  .voa .abre, .voa .voo { height: auto; }
+  .abre-palco, .voa .abre-palco { position: relative; height: auto; min-height: 56rem; }
+  .voo-palco, .voa .voo-palco { position: relative; height: 56rem; }
+}
