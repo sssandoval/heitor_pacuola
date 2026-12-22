@@ -10,37 +10,31 @@
   const bar = $(".bar");
   /* ---------- voo 3D no scroll ---------- */
   const abre = $(".abre"), voo = $(".voo"), vooT = $(".voo-t"), campo = $(".voo-campo");
-  const voadores = $$("[data-voo]");
   const capitulos = $(".capitulos");
-  let pedido = false;
+  const voaAbre = matchMedia("(min-width: 60rem) and (hover: hover)");
+  let pedido = false, altAbre = 0, pAntes = -1;
+  const medir = () => { altAbre = abre ? abre.offsetHeight : 0; };
+  // primeiro as leituras, depois as escritas: misturar as duas trava a rolagem no celular
   function quadro() {
     pedido = false;
-    const y = scrollY, h = innerHeight;
+    const y = scrollY, h = innerHeight, r = voo && doc.classList.contains("voa") ? voo.getBoundingClientRect() : null;
     bar.classList.toggle("solida", y > 40);
-    if (capitulos) capitulos.classList.toggle("visivel", abre && y > abre.offsetHeight - h * 0.5);
-    if (!doc.classList.contains("voa")) return;
-    if (abre) {
-      const p = limita(y / Math.max(1, abre.offsetHeight - h));
-      abre.style.setProperty("--p", p.toFixed(4));
+    if (capitulos) capitulos.classList.toggle("visivel", y > altAbre - h * 0.5);
+    if (!r) return;
+    if (abre && voaAbre.matches) {
+      const p = limita(y / Math.max(1, altAbre - h));
+      if (p !== pAntes) { pAntes = p; abre.style.setProperty("--p", p.toFixed(4)); }
     }
-    if (voo) {
-      const r = voo.getBoundingClientRect();
-      if (r.bottom > 0 && r.top < h) {
-        const p = limita(-r.top / Math.max(1, r.height - h));
-        campo.style.setProperty("--voo", (p * 5600).toFixed(1));
-        vooT.style.setProperty("--q", limita((p - 0.15) / 0.35).toFixed(3));
-      }
-    }
-    for (const el of voadores) {
-      const r = el.getBoundingClientRect();
-      if (r.top > h * 1.2 || r.bottom < -h * 0.2) continue;
-      el.style.setProperty("--p", limita((r.top - h * 0.55) / (h * 0.45)).toFixed(3));
+    if (r.bottom > 0 && r.top < h) {
+      const p = limita(-r.top / Math.max(1, r.height - h));
+      campo.style.setProperty("--voo", (p * 5600).toFixed(1));
+      vooT.style.setProperty("--q", limita((p - 0.15) / 0.35).toFixed(3));
     }
   }
   const pedir = () => { if (!pedido) { pedido = true; requestAnimationFrame(quadro); } };
   addEventListener("scroll", pedir, { passive: true });
-  addEventListener("resize", pedir);
-  pedir();
+  addEventListener("resize", () => { medir(); pedir(); });
+  medir(); pedir();
 
   /* ---------- índice de capítulos ---------- */
   if (capitulos && "IntersectionObserver" in window) {
@@ -127,11 +121,26 @@
       palco.dataset.estado = "poster";
     }
   }
+  // montar o modelo ocupa o aparelho por um instante, então espera a pessoa parar de rolar;
+  // até lá fica a imagem do boneco, no mesmo lugar
+  function quandoParar(fn) {
+    let t = 0, dedo = false;
+    const armar = () => { clearTimeout(t); if (!dedo) t = setTimeout(pronto, 220); };
+    const toque = (e) => { dedo = e.touches.length > 0; armar(); };
+    const pronto = () => {
+      removeEventListener("scroll", armar);
+      ["touchstart", "touchend", "touchcancel"].forEach((n) => removeEventListener(n, toque));
+      fn();
+    };
+    addEventListener("scroll", armar, { passive: true });
+    ["touchstart", "touchend", "touchcancel"].forEach((n) => addEventListener(n, toque, { passive: true }));
+    armar();
+  }
   if (palco) {
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((es) => {
-        if (es.some((e) => e.isIntersecting)) { io.disconnect(); carregar3d(); }
-      }, { rootMargin: "600px 0px" });
+        if (es.some((e) => e.isIntersecting)) { io.disconnect(); quandoParar(carregar3d); }
+      }, { rootMargin: "250px 0px" });
       io.observe(palco);
     } else carregar3d();
   }
@@ -219,34 +228,60 @@
   }
 
   /* ---------- conteúdo animado (efeito AnimatedContent do React Bits) ---------- */
+  // some ao sair por baixo da tela e entra de novo a cada descida; subindo, o conteúdo já está visível
   if (!calmo.matches && "IntersectionObserver" in window && Element.prototype.animate) {
-    // títulos com data-voo já entram com o scroll, por isso ficam de fora
-    const itens = $$(".caso-sub, .placas > li, .caso-out, .mapa-sub, .palco3d, .faixa-txt > h2, .faixa-lead, .lista > li, .faixa-link, .trilha > li, .fotos, .sobre-txt > *:not(dl), .ficha > div, .tecnica, .onde-lead, .onde-item, .duvidas h2, .acordeao > details, .fecha-txt > p, .fecha-txt > a, .contatos > li, .rodape-grid > *");
-    const io = new IntersectionObserver((es) => {
+    const itens = $$("[data-voo], .caso-sub, .placas > li, .caso-out, .mapa-sub, .palco3d, .faixa-txt > h2, .faixa-lead, .lista > li, .faixa-link, .trilha > li, .fotos, .sobre-txt > *:not(dl), .ficha > div, .tecnica, .onde-lead, .onde-item, .duvidas h2, .acordeao > details, .fecha-txt > p, .fecha-txt > a, .contatos > li, .rodape-grid > *");
+    const trilha = $(".trilha"), emLinha = matchMedia("(min-width: 60rem)");
+    const passo = (li, liga) => {
+      const antes = li.previousElementSibling;
+      if (liga) {
+        // no desktop os quatro chegam juntos, então cada trecho espera o anterior
+        const i = emLinha.matches ? [...trilha.children].indexOf(li) : antes ? 1 : 0;
+        li.style.setProperty("--acende", i * 0.6 + "s");
+        if (antes) antes.style.setProperty("--atraso", Math.max(0, i - 1) * 0.6 + "s");
+      }
+      li.classList.toggle("ligado", liga);
+      if (antes) antes.classList.toggle("tracou", liga);
+    };
+    const esconder = (el) => { el.classList.add("espera"); if (el.parentNode === trilha) passo(el, false); };
+    const mostrarItem = (el, n) => {
+      el.classList.remove("espera");
+      if (el.parentNode === trilha) passo(el, true);
+      if (n < 0) return;
+      const longe = innerWidth < 640 ? 56 : 90;
+      const de = el.hasAttribute("data-voo") ? "perspective(900px) translate3d(0, 60px, -320px)" : `translateY(${longe}px)`;
+      const ate = el.hasAttribute("data-voo") ? "perspective(900px) translate3d(0, 0, 0)" : "none";
+      const a = el.animate([{ opacity: 0, transform: de }, { opacity: 1, transform: ate }],
+        { duration: 800, delay: Math.min(n, 6) * 80, easing: "cubic-bezier(.215, .61, .355, 1)", fill: "backwards" });
+      a.onfinish = () => { if (el.getBoundingClientRect().top >= innerHeight) esconder(el); };
+    };
+    const entrar = (es) => {
       const vez = new Map();
       es.forEach((e) => {
-        const passou = e.boundingClientRect.bottom < 0;
-        if (!e.isIntersecting && !passou) return;
-        const el = e.target, n = vez.get(el.parentNode) || 0;
-        io.unobserve(el);
-        el.classList.remove("espera");
-        if (passou) return;
-        vez.set(el.parentNode, n + 1);
-        const longe = innerWidth < 640 ? 56 : 90;
-        el.animate([{ opacity: 0, transform: `translateY(${longe}px)` }, { opacity: 1, transform: "none" }],
-          { duration: 800, delay: Math.min(n, 6) * 80, easing: "cubic-bezier(.215, .61, .355, 1)", fill: "backwards" });
+        const el = e.target;
+        if (!el.classList.contains("espera")) return;
+        if (e.isIntersecting) {
+          const n = vez.get(el.parentNode) || 0;
+          vez.set(el.parentNode, n + 1);
+          mostrarItem(el, n);
+        } else if (e.boundingClientRect.bottom < 0) mostrarItem(el, -1);
       });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    itens.forEach((el) => {
-      if (el.getBoundingClientRect().top < innerHeight) return;
-      el.classList.add("espera");
-      io.observe(el);
+    };
+    const entrada = new IntersectionObserver(entrar, { rootMargin: "0px 0px -10% 0px" });
+    // no rodapé não há mais página para rolar até a margem de baixo
+    const entradaFim = new IntersectionObserver(entrar);
+    const saida = new IntersectionObserver((es) => es.forEach((e) => {
+      const el = e.target;
+      if (e.isIntersecting || el.classList.contains("espera") || e.boundingClientRect.top < innerHeight) return;
+      if (!el.getAnimations().some((a) => a.playState === "running")) esconder(el);
+    }));
+    const tops = itens.map((el) => el.getBoundingClientRect().top);
+    if (trilha) trilha.classList.add("viva");
+    itens.forEach((el, i) => {
+      if (tops[i] >= innerHeight) esconder(el); else if (el.parentNode === trilha) passo(el, true);
+      (el.closest(".rodape") ? entradaFim : entrada).observe(el);
+      saida.observe(el);
     });
-    // no fim da página não há mais scroll para alcançar a margem de baixo
-    addEventListener("scroll", () => {
-      if (scrollY + innerHeight < doc.scrollHeight - 4) return;
-      $$(".rodape .espera").forEach((el) => { io.unobserve(el); el.classList.remove("espera"); });
-    }, { passive: true });
   }
 
   /* ---------- ímã nos botões (efeito Magnet do React Bits), só com mouse ---------- */
